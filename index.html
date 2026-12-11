@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="nl"><head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mijn piekerroute</title>
+<style>
+:root{--blue:#2f5597;--dark:#1f3c6d;--line:#b9c9dd}*{box-sizing:border-box}body{margin:0;background:#f5f8fc;color:var(--dark);font:16px/1.45 Arial,sans-serif}.wrap{max-width:480px;margin:auto;padding:16px 14px max(24px,env(safe-area-inset-bottom))}header{background:#fff;border-bottom:1px solid #dde5ef}header .wrap{padding-bottom:12px}h1{font-size:23px;margin:0 0 10px}.tools{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;font-weight:bold;color:var(--dark);background:white;border:2px solid var(--blue);border-radius:24px;min-height:44px;min-width:52px;padding:8px 14px;cursor:pointer}button:focus-visible{outline:3px solid var(--dark);outline-offset:3px}.tools button{border-color:var(--line);font-size:14px}.hint{margin:0 0 14px;color:#46566c}.card{background:#eaf2fb;border:2px solid var(--line);border-radius:18px;text-align:center;padding:15px 12px;box-shadow:0 5px 12px #244b7d12;scroll-margin-top:16px}.card:focus{outline:2px solid var(--blue);outline-offset:3px}.question{border-style:dashed}.zoom{background:#FCE6D4}.step{background:#e9f6ef}.release{background:#f1e8f7}.card small{display:block;color:var(--blue);font-weight:bold;text-transform:uppercase;margin-bottom:4px}.card h2{margin:0;font-size:19px;line-height:1.28;overflow-wrap:anywhere}.link{height:28px;width:2px;background:var(--blue);margin:auto}.choices{display:grid;grid-template-columns:1fr 1fr;position:relative;padding-top:16px;text-align:center;background:linear-gradient(var(--blue),var(--blue)) center top/2px 16px no-repeat}.choices:before{content:'';position:absolute;top:16px;left:25%;right:25%;border-top:2px solid var(--blue)}.branch{position:relative;min-width:0;padding:14px 5px 0;background:linear-gradient(var(--blue),var(--blue)) center top/2px 36px no-repeat}.badge{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:52px;padding:6px 12px;border:2px solid var(--blue);border-radius:24px;background:white;font-weight:bold}.selected{background:var(--blue);color:white}.chosen{display:flex;justify-content:center;align-items:center;min-height:68px;background:linear-gradient(var(--blue),var(--blue)) center top/2px 50% no-repeat}.tree .card{padding:10px 5px}.tree .card h2{font-size:clamp(13px,3.8vw,17px)}.tree .card small{font-size:11px}.tree .choices{gap:4px}.tree .branch{padding-inline:1px}.tree .badge{min-height:32px;min-width:0;padding:3px 8px;font-size:13px}.tree .choices .choices{grid-template-columns:1fr;padding-top:0;background:none;gap:10px}.tree .choices .choices:before{display:none}.tree .choices .choices .branch{padding-top:10px}.tree .link{height:18px}
+
+.can{background:#e9f6ef}.loop{background:#f1e8f7}.card ul{margin:6px 0 0;padding-left:22px;text-align:left;overflow-wrap:anywhere}.card li+li{margin-top:5px}.help{font-size:14px;color:#46566c;margin:18px 0 0}.choices .selected{background:var(--blue);color:white}.tree .card ul{font-size:13px;padding-left:17px}.tree .choices .choices .branch{background:linear-gradient(var(--blue),var(--blue)) center top/2px 32px no-repeat}.tree .card{overflow-wrap:anywhere}
+ .card .step-title{color:var(--blue);font-size:inherit;font-weight:bold;text-transform:uppercase;margin-bottom:4px}.tree .card .step-title{font-size:11px}
+
+.choices .branch.continues{padding-bottom:28px}
+.choices .branch.continues::after{content:'';position:absolute;left:calc(50% - 1px);bottom:0;width:2px;height:28px;background:var(--blue);pointer-events:none}
+</style></head><body><header><div class="wrap"><h1>Mijn piekerroute</h1><div class="tools"><button type="button" id="overview" aria-pressed="false">Hele schema</button><button type="button" id="reset">Opnieuw</button></div></div></header><main class="wrap"><p class="hint">Draaien je gedachten rondjes? Volg de stappen.</p><p class="hint" id="hint">Tik op Verder, Ja of Nee om verder te gaan.</p><div id="route"></div></main>
+<script>
+const data={"start": {"label": "1. Merk het", "text": "Draaien mijn gedachten rondjes?"}, "zoom": {"label": "2. Zoom in", "text": "Wat is er precies gebeurd? Wat weet ik zeker, en wat vul ik zelf in?"}, "can": {"label": "3. Kijk wat kan", "text": "Kan ik er iets aan doen?"}, "step": {"text": "Kies één kleine stap en doe hem."}, "loop": {"text": "Blijf je daarna toch piekeren?"}, "release": {"label": "4. Kom los", "tips": ["Merk de gedachte op: ‘Ik merk dat ik denk dat...’", "Verplaats je aandacht naar wat je doet, ziet of hoort", "Praat erover met iemand die je vertrouwt"]}, "done": {"text": "Goed gedaan, je bent klaar!"}};
+
+const next={start:{Verder:'zoom'},zoom:{Verder:'can'},can:{Ja:'step',Nee:'release'},step:{Verder:'loop'},loop:{Nee:'done',Ja:'release'}};
+const route=document.getElementById('route'), overview=document.getElementById('overview'), hint=document.getElementById('hint');
+let answers={}, whole=false;
+function make(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el}
+function pick(key,value){
+ if(answers[key]===value)return;
+ if(key==='can')for(const downstream of ['step','loop'])delete answers[downstream];
+ answers[key]=value;draw(next[key][value]);
+}
+function renderCard(key,parent,trail=''){
+ const d=data[key], n=next[key], card=make('section','card '+key+(n&&Object.keys(n).length===2?' question':''));
+ card.id='card-'+key+trail;card.tabIndex=-1;
+ if(d.label)card.append(make(d.text?'small':'h2',d.text?'':'step-title',d.label));
+ if(d.text)card.append(make('h2','',d.text));
+ if(d.tips){const list=make('ul');for(const tip of d.tips)list.append(make('li','',tip));card.append(list)}
+ parent.append(card);if(!n)return;
+ if(n.Verder){
+  if(whole||answers[key]){parent.append(make('div','link'));renderCard(n.Verder,parent,trail);return}
+  const line=make('div','chosen'), button=make('button','','Verder');button.type='button';button.onclick=()=>pick(key,'Verder');line.append(button);parent.append(line);return;
+ }
+ const group=make('div','choices');group.setAttribute('role','group');group.setAttribute('aria-label',d.text);parent.append(group);
+ for(const [value,target] of Object.entries(n)){
+  const branch=make('div','branch');group.append(branch);
+  if(whole){branch.append(make('span','badge',value),make('div','link'));renderCard(target,branch,trail+'-'+key+'-'+value)}
+  else{const selected=answers[key]===value,b=make('button',selected?'selected':'',value);b.type='button';b.setAttribute('aria-pressed',String(selected));b.onclick=()=>pick(key,value);branch.append(b);if(selected)branch.classList.add('continues')}
+ }
+ if(!whole&&answers[key]){renderCard(n[answers[key]],parent,trail)}
+}
+function draw(focus){route.replaceChildren();route.classList.toggle('tree',whole);overview.setAttribute('aria-pressed',String(whole));overview.textContent=whole?'Terug naar mijn route':'Hele schema';hint.textContent=whole?'Bekijk alle routes.':'Tik op Verder, Ja of Nee om verder te gaan.';renderCard('start',route);if(focus){const card=document.getElementById('card-'+focus);card.focus({preventScroll:true});card.scrollIntoView({block:'start'})}}
+overview.onclick=()=>{whole=!whole;draw();window.scrollTo(0,0)};document.getElementById('reset').onclick=()=>{answers={};whole=false;draw();window.scrollTo(0,0);route.querySelector('button').focus({preventScroll:true})};draw();
+</script></body></html>
